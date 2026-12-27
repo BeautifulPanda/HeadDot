@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>HeadDot</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1f232c;--line:#2a2f3a;--text:#e8eaf0;--mute:#8b93a5;--accent:#7c6cff;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",sans-serif;display:flex;user-select:none}
+aside{width:216px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:10px}
+h1{font-size:18px;letter-spacing:.5px;padding:0 6px}
+h2{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--mute);margin-bottom:12px;letter-spacing:.6px}
+#presets{flex:1;overflow:auto;list-style:none}
+#presets li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px}
+#presets li:hover{background:var(--panel2)}
+#presets li.on{background:var(--accent)}
+#presets i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #0008}
+#presets span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.row{display:flex;gap:6px}.row>button{flex:1;padding:7px 4px;font-size:13px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+nav{display:flex;gap:4px;padding:12px 20px 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mute);padding:8px 14px 10px}
+nav button.on{color:var(--text);border-color:var(--accent)}
+.page{display:none;flex:1;overflow:hidden auto;padding:16px}
+.page.on{display:block}
+.cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;image-rendering:pixelated}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{padding:4px 10px;font-size:12px}
+.chips button.on{background:var(--accent);border-color:var(--accent)}
+input[type=text],select{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+input[type=text]:focus,select:focus{border-color:var(--accent)}
+.shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.shapes button.on{background:var(--accent);border-color:var(--accent)}
+.slider{display:grid;grid-template-columns:120px minmax(0,1fr) 52px;align-items:center;gap:10px;height:30px}
+.slider output{text-align:right;white-space:nowrap;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.colors{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+.colors label{width:62px;color:var(--mute)}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw.on{border-color:#fff}
+input[type=color]{width:30px;height:28px;background:none;border:0;cursor:pointer}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.game{display:grid;grid-template-columns:auto 1fr 200px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.game small{display:block;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.game>div{min-width:0}
+.key{display:grid;grid-template-columns:200px minmax(0,240px);gap:10px;align-items:center;margin-bottom:10px}
+.key input{cursor:pointer}
+p{color:var(--mute);margin:8px 0}
+footer{padding:9px 20px;border-top:1px solid var(--line);color:var(--mute);font-size:12px;min-height:36px}
+#empty{color:var(--mute)}
+input.toggle{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;cursor:pointer;justify-self:start}
+input.toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .12s}
+input.toggle:checked{background:var(--accent)}
+input.toggle:checked::after{left:19px}
+</style>
+
+<aside>
+  <h1>HeadDot</h1>
+  <ul id="presets"></ul>
+  <div class="row"><button data-cmd="new">Новый</button><button data-cmd="copy">Копия</button><button data-cmd="delete" id="del">Удалить</button></div>
+  <div class="row"><button data-cmd="copyCode">Скопировать код</button></div>
+  <div class="row"><button data-cmd="pasteCode">Вставить код</button></div>
+</aside>
+
+<main>
+  <nav><button data-tab="aim" class="on">Прицел</button><button data-tab="games">Игры</button><button data-tab="keys">Клавиши и мышь</button></nav>
+
+  <section class="page on" id="aim">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <canvas id="view" width="240" height="240"></canvas>
+          <div class="chips" id="zoom"><button data-z="1">1:1</button><button data-z="3">×3</button><button data-z="6">×6</button></div>
+          <div class="chips" id="back"><button data-b="#3a3f4a">Серый</button><button data-b="#9cc3e6">Небо</button><button data-b="#4f6b3a">Трава</button><button data-b="#c9b48a">Песок</button></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <input type="text" id="name" maxlength="60" placeholder="Название пресета">
+          <div class="shapes" id="shapes"></div>
+          <div class="row" id="imageRow"><button data-cmd="image">Выбрать картинку или GIF</button><button disabled id="file"></button></div>
+          <div id="sliders"></div>
+          <div class="slider" id="fpsRow"><span>Кадров в секунду</span><div class="chips" id="fps" style="margin:0"><button data-fps="15">15</button><button data-fps="30">30</button><button data-fps="60">60</button></div></div>
+        </div>
+        <div class="card">
+          <h2>Цвета</h2>
+          <div class="colors" data-key="color"><label>Прицел</label></div>
+          <div class="colors" data-key="ocolor"><label>Обводка</label></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="games">
+    <div class="card">
+      <label class="switch"><input type="checkbox" id="onlyGames">Показывать прицел только в играх</label>
+      <p>Игрой считается программа из папки Steam, Epic, Riot и т.п., из списка игр самой Windows или добавленная вами.</p>
+    </div>
+    <div class="card">
+      <h2>Мои игры</h2>
+      <div id="list"></div>
+      <p id="empty">Пока пусто. Добавьте игру кнопкой ниже или нажмите Ctrl+Alt+G прямо в игре.</p>
+      <button data-cmd="gameAdd">Добавить игру (exe)</button>
+    </div>
+  </section>
+
+  <section class="page" id="keys">
+    <div class="card">
+      <h2>Горячие клавиши</h2>
+      <div id="hotkeys"></div>
+      <p>Щёлкните по полю и нажмите сочетание с Ctrl или Alt. Backspace отключает клавишу.</p>
+    </div>
+    <div class="card">
+      <h2>Правая кнопка мыши</h2>
+      <label class="switch"><input type="checkbox" id="rmbHide">Прятать прицел, пока кнопка зажата</label>
+      <div class="slider"><span>Задержка</span><input type="range" id="rmbDelay" min="0" max="2000" step="10"><output id="rmbOut" style="white-space:nowrap"></output></div>
+      <p>Короткий щелчок меньше задержки прицел не скрывает. После отпускания прицел возвращается сразу.</p>
+    </div>
+  </section>
+
+  <footer id="status"></footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const post = (cmd, data) => window.ipc.postMessage(JSON.stringify({cmd, ...data}));
+// Ползунок сыплет событиями чаще, чем их стоит обрабатывать: уходит только последнее значение.
+const waiting = new Map();
+function flush() { for (const [cmd, data] of waiting.values()) post(cmd, data); waiting.clear(); }
+function sendSoon(cmd, data) {
+  if (!waiting.size) setTimeout(flush, 60);
+  waiting.set(cmd + (data.key || ""), [cmd, data]);
+}
+// Обычная команда не должна обогнать отложенное значение.
+const send = (cmd, data) => { flush(); post(cmd, data); };
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+const SHAPES = ["Крест", "С точкой", "Точка", "Круг", "Т-образный", "Картинка"];
+const SLIDERS = [["size","Размер",1,600],["thick","Толщина",1,40],["gap","Разрыв",0,100],["dot","Размер точки",1,60],["outline","Обводка",0,10],["opacity","Непрозрачность",10,100],["dx","Смещение X",-200,200],["dy","Смещение Y",-200,200],["bg","Убрать фон",0,100],["speed","Скорость GIF",25,500]];
+const USED = [["size","thick","gap"],["size","thick","gap","dot"],["dot"],["size","thick"],["size","thick","gap"],["size","bg","speed"]];
+const COLORS = ["#00ff40","#ff2020","#00e5ff","#ffe600","#ff3df2","#ffffff","#000000"];
+const HOTKEYS = ["Показать или скрыть","Следующий пресет","Предыдущий пресет","Привязать текущую игру"];
+let state, zoom = 3, back = "#3a3f4a";
+
+SHAPES.forEach((t, i) => $("#shapes").append(make("button", {textContent: t, onclick: () => send("set", {key: "shape", value: i})})));
+for (const [key, title, min, max] of SLIDERS) {
+  if (key === "bg") {
+    // Удаление фона включается тумблером, чувствительность подобрана заранее.
+    const box = make("input", {type: "checkbox", id: "bg", className: "toggle"});
+    box.onchange = () => send("set", {key, value: box.checked ? 20 : 0});
+    $("#sliders").append(make("label", {className: "switch slider", id: "row_bg"}, make("span", {textContent: title}), box));
+    continue;
+  }
+  const input = make("input", {type: "range", min, max, id: "s_" + key});
+  input.oninput = () => sendSoon("set", {key, value: +input.value});
+  $("#sliders").append(make("div", {className: "slider", id: "row_" + key}, make("span", {textContent: title}), input, make("output")));
+}
+$$(".colors").forEach(row => {
+  const key = row.dataset.key;
+  for (const c of COLORS) row.append(make("button", {className: "sw", style: "background:" + c, onclick: () => send("set", {key, value: c.slice(1)})}));
+  const own = make("input", {type: "color", title: "Свой цвет"});
+  own.oninput = () => sendSoon("set", {key, value: own.value.slice(1)});
+  row.append(own);
+});
+HOTKEYS.forEach((title, i) => {
+  const input = make("input", {type: "text", readOnly: true, id: "hk" + i});
+  input.onkeydown = e => {
+    e.preventDefault();
+    if (e.key === "Backspace") return send("hotkey", {i, value: 0});
+    const vk = e.keyCode;
+    if ([16, 17, 18].includes(vk)) return;
+    const ext = vk >= 33 && vk <= 46;
+    const mods = (e.shiftKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.altKey ? 4 : 0) | (ext ? 8 : 0);
+    if (!(mods & 6) && !(vk >= 112 && vk <= 135)) return;
+    send("hotkey", {i, value: mods << 8 | vk});
+    input.blur();
+  };
+  $("#hotkeys").append(make("div", {className: "key"}, make("span", {textContent: title}), input));
+});
+
+function keyName(v) {
+  if (!v) return "не назначена";
+  const vk = v & 255, m = v >> 8;
+  const named = {33: "PageUp", 34: "PageDown", 35: "End", 36: "Home", 37: "←", 38: "↑", 39: "→", 40: "↓", 45: "Insert", 46: "Delete", 32: "Пробел"};
+  let key = named[vk] || (vk >= 112 && vk <= 135 ? "F" + (vk - 111) : vk >= 96 && vk <= 105 ? "Num " + (vk - 96) : /[0-9A-Z]/.test(String.fromCharCode(vk)) ? String.fromCharCode(vk) : "клавиша " + vk);
+  return [m & 2 && "Ctrl", m & 4 && "Alt", m & 1 && "Shift", key].filter(Boolean).join(" + ");
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.cmd) send(b.dataset.cmd);
+  if (b.dataset.fps) send("gifFps", {value: +b.dataset.fps});
+  if (b.dataset.tab) {
+    $$("nav button").forEach(x => x.classList.toggle("on", x === b));
+    $$(".page").forEach(p => p.classList.toggle("on", p.id === b.dataset.tab));
+  }
+  if (b.dataset.z) { zoom = +b.dataset.z; draw(); }
+  if (b.dataset.b) { back = b.dataset.b; draw(); }
+});
+$("#name").oninput = e => send("set", {key: "name", value: e.target.value});
+$("#rmbHide").onchange = e => send("rmbHide", {value: e.target.checked});
+$("#rmbDelay").oninput = e => sendSoon("rmbDelay", {value: +e.target.value});
+$("#onlyGames").onchange = e => send("onlyGames", {value: e.target.checked});
+
+// Прицел рисует программа, здесь он только увеличивается без сглаживания.
+let frames = [], frame = 0, timer, gamesShown;
+function load(list) {
+  frames = list.map(f => {
+    const bytes = Uint8ClampedArray.from(atob(f.rgba), c => c.charCodeAt(0));
+    const image = make("canvas", {width: f.side, height: f.side});
+    image.getContext("2d").putImageData(new ImageData(bytes, f.side, f.side), 0, 0);
+    return {image, ms: f.ms};
+  });
+  frame = 0;
+  started = performance.now();
+  animate();
+}
+// Как в программе: кадр выбирается по времени, перерисовка не чаще выбранной частоты.
+let started = 0;
+function animate() {
+  clearTimeout(timer);
+  if (frames.length < 2 || !state) return;
+  const total = frames.reduce((sum, f) => sum + f.ms, 0);
+  let left = (performance.now() - started) * state.presets[state.current].nums[9] / 100 % total;
+  let index = 0;
+  while (index < frames.length - 1 && left >= frames[index].ms) left -= frames[index++].ms;
+  if (index !== frame) { frame = index; draw(); }
+  timer = setTimeout(animate, 1000 / state.gifFps);
+}
+function draw() {
+  $$("#zoom button").forEach(b => b.classList.toggle("on", +b.dataset.z === zoom));
+  $$("#back button").forEach(b => b.classList.toggle("on", b.dataset.b === back));
+  const view = $("#view"), g = view.getContext("2d");
+  g.fillStyle = back;
+  g.fillRect(0, 0, view.width, view.height);
+  if (!frames.length || !state) return;
+  const src = frames[frame].image;
+  g.imageSmoothingEnabled = false;
+  g.globalAlpha = state.alpha;
+  const size = src.width * Math.min(zoom, view.width / src.width), at = Math.round((view.width - size) / 2);
+  g.drawImage(src, at, at, size, size);
+  g.globalAlpha = 1;
+}
+
+window.preview = list => {
+  load(list);
+  // Ползунок скорости виден только у анимации.
+  if (state) window.apply(state);
+};
+
+window.apply = s => {
+  state = s;
+  const p = s.presets[s.current];
+  const setValue = (el, v) => { if (document.activeElement !== el || el.value === "") el.value = v; };
+
+  $("#presets").replaceChildren(...s.presets.map((x, i) =>
+    make("li", {className: i === s.current ? "on" : "", onclick: () => send("select", {i})},
+      make("i", {style: "background:#" + x.color}), make("span", {textContent: x.name}))));
+  $("#del").disabled = s.presets.length < 2;
+
+  setValue($("#name"), p.name);
+  $$("#shapes button").forEach((b, i) => b.classList.toggle("on", i === p.shape));
+  $("#imageRow").style.display = p.shape === 5 ? "flex" : "none";
+  $("#file").textContent = p.image || "не выбрана";
+  SLIDERS.forEach(([key], i) => {
+    const row = $("#row_" + key);
+    const common = i >= 4 && key !== "bg" && key !== "speed";
+    // Скорость нужна только там, где кадров больше одного.
+    const still = key === "speed" && frames.length < 2;
+    row.style.display = !still && (common || USED[p.shape].includes(key)) ? "grid" : "none";
+    if (key === "bg") {
+      $("#bg").checked = p.nums[i] > 0;
+      return;
+    }
+    if (key === "size") row.children[1].max = p.shape === 5 ? 600 : 200;
+    if (+row.children[1].value !== p.nums[i]) row.children[1].value = p.nums[i];
+    row.children[2].textContent = key === "speed" ? "×" + p.nums[i] / 100 : p.nums[i];
+  });
+  $$(".colors").forEach(row => {
+    const hex = "#" + p[row.dataset.key].toLowerCase();
+    row.querySelectorAll(".sw").forEach((b, i) => b.classList.toggle("on", COLORS[i] === hex));
+    row.querySelector("input").value = hex;
+  });
+
+  $("#fpsRow").style.display = p.shape === 5 && frames.length > 1 ? "grid" : "none";
+  $$("#fps button").forEach(b => b.classList.toggle("on", +b.dataset.fps === s.gifFps));
+  $("#onlyGames").checked = s.onlyGames;
+  $("#rmbHide").checked = s.rmbHide;
+  $("#rmbDelay").value = s.rmbDelay;
+  $("#rmbDelay").disabled = !s.rmbHide;
+  $("#rmbOut").textContent = s.rmbDelay + " мс";
+  $("#empty").style.display = s.games.length ? "none" : "block";
+  // Перестраиваем только при изменении, иначе раскрытый список выбора закрывался бы.
+  const games = JSON.stringify([s.games, s.presets.map(x => x.name)]);
+  if (games !== gamesShown) $("#list").replaceChildren(...s.games.map(g => {
+    const on = make("input", {type: "checkbox", checked: g.on, title: "Показывать прицел в этой игре"});
+    on.onchange = () => send("gameToggle", {exe: g.exe, value: on.checked});
+    const pick = make("select", {}, make("option", {value: -1, textContent: "Текущий пресет"}),
+      ...s.presets.map((x, i) => make("option", {value: i, textContent: x.name})));
+    pick.value = g.preset;
+    pick.onchange = () => send("gamePreset", {exe: g.exe, i: +pick.value});
+    return make("div", {className: "game"}, on, make("div", {}, g.title, make("small", {textContent: g.exe})), pick);
+  }));
+
+  gamesShown = games;
+  s.hotkeys.forEach((v, i) => $("#hk" + i).value = keyName(v));
+  $("#status").textContent = s.status || "Окно можно закрыть: программа останется в трее. Полный выход: правый клик по значку.";
+  draw();
+  animate();
+};
+send("ready");
+</script>
+</html>
